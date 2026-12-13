@@ -1,7 +1,20 @@
 # WirelessBattery · 无线设备电量条
 
 在任务栏左端显示一条电量条，鼠标、键盘、耳机各自一块，一眼看到剩多少电。
+
 针对 **MCHOSE G3 A（迈从 G3）** 调校，任何 Windows 能读到电量的蓝牙设备都能自动纳入。
+
+> 只支持 Windows 10 1809+ / Windows 11。读取走的是 WinRT BLE 的 GATT 电池服务
+> （`0x180F` / `0x2A19`），不是经典蓝牙 API。
+
+## 下载
+
+**[⬇ 下载 WirelessBattery.exe](https://github.com/forwhichq/WirelessBattery/releases/latest)**
+
+单文件，**无需安装 Python 或任何依赖**，双击即用。
+
+> 未做代码签名，首次运行 SmartScreen 可能提示「未知发布者」，
+> 点「更多信息」→「仍要运行」即可。
 
 ## 怎么用
 
@@ -296,3 +309,30 @@ python WirelessBattery.pyw --no-detach 不脱离控制台（调试）
    `HKCU\Software\Microsoft\Windows\CurrentVersion\App Paths\WirelessBattery.exe`
    （不删这条的话开始菜单会留一个搜得到但打不开的条目）
 5. 数据可留可删：`%LOCALAPPDATA%\WirelessBattery`（里面有 history.csv）
+
+## 从源码运行
+
+```bash
+git clone https://github.com/forwhichq/WirelessBattery.git
+cd WirelessBattery
+pip install -r requirements.txt
+python WirelessBattery.pyw
+```
+
+仓库里**不含 `lib/`**（13MB 第三方依赖，已写进 `.gitignore`），
+依赖由 `requirements.txt` 安装。版本必须成套装全——winrt 各包版本错配会导致导入失败，
+不要逐个 `--upgrade`。
+
+重新打包 exe：
+
+```bash
+pip install pyinstaller
+pyinstaller --noconfirm --clean --onefile --windowed \
+    --name WirelessBattery \
+    --icon icon.ico --add-data "icon.ico;." \
+    WirelessBattery.pyw
+```
+
+## License
+
+[MIT](LICENSE)
