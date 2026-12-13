@@ -1,0 +1,15 @@
+# 运行依赖。版本必须成套安装，逐个 --upgrade 会导致 winrt 各包版本错配、导入失败。
+# 一次性装全：
+#   pip install -r requirements.txt
+
+pillow==13.0.0
+typing_extensions==4.16.0
+
+# WinRT 投影层。读取蓝牙 BLE 电量走的是这套 API（GATT 0x2A19），
+# 不是经典的 BluetoothFindFirstDevice —— 那个只枚举经典蓝牙，看不到 BLE 设备。
+winrt-runtime==4!10.0.28000.2957
+winrt-Windows.Foundation==4!10.0.28000.2957
+winrt-Windows.Foundation.Collections==4!10.0.28000.2957
+winrt-Windows.Storage.Streams==4!10.0.28000.2957
+winrt-Windows.Devices.Bluetooth==4!10.0.28000.2957
+winrt-Windows.Devices.Bluetooth.GenericAttributeProfile==4!10.0.28000.2957

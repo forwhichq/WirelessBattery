@@ -1,0 +1,14 @@
+# 打包产物：可以随时重建，不进版本库
+build/
+dist/
+*.spec
+
+# 第三方依赖：用 requirements.txt 安装，不要把 13MB 的二进制塞进 git 历史
+lib/
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+
+# 运行时调试产物
+debug.log
