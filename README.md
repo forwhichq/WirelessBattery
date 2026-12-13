@@ -28,7 +28,18 @@
 
 ### 开始菜单为什么能搜到
 
-注册表里登记了一条 `App Paths`：
+靠两条路，各有各的作用。
+
+**① 开始菜单快捷方式（主路，支持模糊匹配）**
+
+```
+%APPDATA%\Microsoft\Windows\Start Menu\Programs\WirelessBattery.lnk
+```
+
+搜索会把开始菜单里的 `.lnk` 当成「应用」索引，匹配规则宽松：
+打前缀（`wirelessbatt`）、打单词（`battery`）、甚至搜备注里的中文（`电量`）都能命中。
+
+**② `App Paths` 注册表（备用，撑住 `Win+R`）**
 
 ```
 HKCU\Software\Microsoft\Windows\CurrentVersion\App Paths\WirelessBattery.exe
@@ -36,15 +47,31 @@ HKCU\Software\Microsoft\Windows\CurrentVersion\App Paths\WirelessBattery.exe
   Path   = D:\Programs\WirelessBattery
 ```
 
-开始菜单搜索会把 `App Paths` 当作应用来源之一，所以不建快捷方式也能搜到，
-而且 `Win+R` 里直接敲 `wirelessbattery` 也能启动。
+它的作用是让 `Win+R` 里直接敲 `wirelessbattery` 就能启动。
+但**它的搜索匹配是按完整文件名来的，不做前缀、不做容错**——
+只靠这条时，少打一个字母就搜不到。这才是"必须打全名"的根因。
 
-> 试过在开始菜单 `Programs` 目录里手写 `.lnk`，但 **IDList 段构造不出来**——
-> 留空（`IDListSize=0`）会被 Shell 判定为无效文件，`ShellExecute` 直接返回
-> `WinError 1155 没有应用程序与此操作的指定文件有关联`。手写方案已放弃。
-> 如果以后要建快捷方式，用 `IShellLink` 接口让系统自己生成，别手拼二进制。
+> **踩过的坑：不要手拼 `.lnk` 二进制。**
+> 按 MS-SHLLINK 拼出来的文件结构看着全对（`HeaderSize=0x4C`、CLSID、LinkFlags 都能对上），
+> 但 `IDList` 段构造不出来——留空（`IDListSize=0`）会被 Shell 判定为无效文件，
+> `ShellExecute` 直接返回 `WinError 1155 没有应用程序与此操作的指定文件有关联`。
+> 对比系统里正常的 `Cursor.lnk`，它的 `IDListSize=227`。
+>
+> 正确做法是调 `IShellLink` 让系统自己生成。`WScript.Shell` / `Shell.Application`
+> 可能被安全策略拦，这时可以用 ctypes 直接调 COM：
+>
+> ```python
+> ctypes.windll.ole32.CoInitialize(None)      # 必须先做，否则 CoCreateInstance 报
+>                                             # 0x800401F0 CO_E_NOTINITIALIZED
+> # CoCreateInstance(CLSID_ShellLink, ..., IID_IShellLinkW)
+> # SetPath / SetWorkingDirectory / SetDescription / SetIconLocation
+> # QueryInterface(IID_IPersistFile) -> Save(path, TRUE)
+> ```
+>
+> 生成的 `.lnk` 约 619 字节，`IDListSize` 约 369 字节，`ShellExecute` 可正常启动。
 
-**换位置要同步改这两条注册表值**，否则搜索还指向旧路径。
+**换位置要同步改**：`App Paths` 两个值、`.lnk` 的目标路径、以及开机自启的注册表项。
+少改一处就会出现"搜得到但打不开"或者"启动的是旧版本"。
 
 ### 为什么用 exe 而不是直接双击 .pyw
 
